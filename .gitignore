@@ -1,0 +1,12 @@
+# Entorno virtual
+.venv/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Configuración local de PyCharm
+.idea/
+
+# Variables de entorno
+.env
