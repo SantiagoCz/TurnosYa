@@ -1,3 +1,5 @@
+"""Manejador global de excepciones para FastAPI."""
+
 import logging
 
 from fastapi import FastAPI, Request
@@ -19,11 +21,15 @@ REASON_BY_STATUS = {
     500: "Internal Server Error",
 }
 
-def _error_body(status_code: int, message: str, path: str, fields: dict | None = None) -> dict:
-    body = {
+
+def _error_body(
+    status_code: int, message: str, path: str, fields: dict | None = None
+) -> dict:
+    body: dict = {
         "status": status_code,
         "error": REASON_BY_STATUS.get(status_code, "Error"),
         "message": message,
+        "detail": message,
         "path": path,
     }
     if fields:
@@ -32,19 +38,26 @@ def _error_body(status_code: int, message: str, path: str, fields: dict | None =
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    """Registra los handlers globales de errores de dominio, validación e inesperados."""
 
     @app.exception_handler(DomainError)
-    async def handle_domain_error(request: Request, exc: DomainError):
+    async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_body(exc.status_code, exc.message, request.url.path),
         )
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(request: Request, exc: RequestValidationError):
+    async def handle_validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         fields = {}
         for err in exc.errors():
-            field = ".".join(str(p) for p in err["loc"] if p not in ("body", "query", "path"))
+            field = ".".join(
+                str(part)
+                for part in err["loc"]
+                if part not in ("body", "query", "path")
+            )
             fields[field] = err["msg"].removeprefix("Value error, ")
         return JSONResponse(
             status_code=422,
@@ -52,15 +65,19 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(StarletteHTTPException)
-    async def handle_http_exception(request: Request, exc: StarletteHTTPException):
+    async def handle_http_exception(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_body(exc.status_code, str(exc.detail), request.url.path),
         )
 
     @app.exception_handler(Exception)
-    async def handle_unexpected(request: Request, exc: Exception):
-        logger.exception("Error no controlado en %s %s", request.method, request.url.path)
+    async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception(
+            "Error no controlado en %s %s", request.method, request.url.path
+        )
         return JSONResponse(
             status_code=500,
             content=_error_body(500, "Ocurrió un error inesperado", request.url.path),

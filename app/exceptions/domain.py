@@ -1,43 +1,71 @@
-class DomainError(Exception):
-    """Base de todas las excepciones de negocio.
+"""Excepciones de dominio de TurnosYa con su código HTTP asociado."""
 
-    El código HTTP vive en la propia excepción
-    para que la traducción a HTTP quede junto al significado del error
-    """
+
+class DomainError(Exception):
+    """Base de todas las excepciones de negocio."""
+
     status_code: int = 400
 
-    def __init__(self, message: str):
+    def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
 
 
-class InvalidCredentialsError(DomainError):
-    status_code = 401
-
-
-class InvalidTokenError(DomainError):
-    status_code = 401
-
-
-class UserNotAvailableError(DomainError):
-    status_code = 401
-
-
-class UserNotFoundError(DomainError):
-    status_code = 404
-
-
-class UserAlreadyExistsError(DomainError):
-    status_code = 409
-
-
 class AccessDeniedError(DomainError):
+    """El usuario autenticado no tiene permisos para realizar esta acción."""
+
     status_code = 403
 
 
-class InvalidPasswordError(DomainError):
-    status_code = 400
+class TurnoNoEncontradoError(DomainError):
+    """El turno solicitado no existe o no pertenece al usuario."""
+
+    status_code = 404
 
 
-class UserConflictError(DomainError):
+class ProfesionalNoEncontradoError(DomainError):
+    """El profesional indicado no existe."""
+
+    status_code = 404
+
+
+class PacienteNoEncontradoError(DomainError):
+    """El paciente indicado no existe."""
+
+    status_code = 404
+
+
+class RecursoInactivoError(DomainError):
+    """Profesional, especialidad o usuario inactivo para operar turnos."""
+
     status_code = 409
+
+
+class TurnoEnElPasadoError(DomainError):
+    """No se permite reservar turnos en una fecha/hora pasada."""
+
+    status_code = 409
+
+
+class TurnoFueraDeHorarioError(DomainError):
+    """La fecha/hora no encaja dentro de un horario de atención del profesional."""
+
+    status_code = 409
+
+
+class HorarioNoDisponibleError(DomainError):
+    """Ya existe un turno activo para ese profesional en el mismo horario."""
+
+    status_code = 409
+
+
+class EstadoTurnoInvalidoError(DomainError):
+    """Transición de estado no permitida para el turno."""
+
+    status_code = 409
+
+
+class PacienteRequeridoError(DomainError):
+    """El administrador debe indicar el paciente_id al reservar un turno."""
+
+    status_code = 422
