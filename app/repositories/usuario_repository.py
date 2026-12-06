@@ -1,0 +1,33 @@
+from typing import Protocol
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.usuario import Usuario
+
+
+class RepositorioUsuarios(Protocol):
+    def buscar_por_id(self, usuario_id: int) -> Usuario | None: ...
+    def buscar_por_email(self, email: str) -> Usuario | None: ...
+    def listar(self, desde: int, cantidad: int) -> list[Usuario]: ...
+    def guardar(self, usuario: Usuario) -> Usuario: ...
+
+
+class RepositorioUsuariosSQL:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def buscar_por_id(self, usuario_id: int) -> Usuario | None:
+        return self.db.get(Usuario, usuario_id)
+
+    def buscar_por_email(self, email: str) -> Usuario | None:
+        return self.db.scalar(select(Usuario).where(Usuario.email == email))
+
+    def listar(self, desde: int, cantidad: int) -> list[Usuario]:
+        consulta = select(Usuario).order_by(Usuario.id).offset(desde).limit(cantidad)
+        return list(self.db.scalars(consulta))
+
+    def guardar(self, usuario: Usuario) -> Usuario:
+        self.db.add(usuario)
+        self.db.flush() # flush, el commit lo hace quien orquesta la operación
+        return usuario
