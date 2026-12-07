@@ -13,7 +13,7 @@ class RepositorioUsuarios(Protocol):
     def guardar(self, usuario: Usuario) -> Usuario: ...
 
 
-class RepositorioUsuariosSQL:
+class RepositorioUsuariosDB:
     def __init__(self, db: Session):
         self.db = db
 
