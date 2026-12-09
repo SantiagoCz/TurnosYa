@@ -3,6 +3,7 @@ from typing import Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models import RolUsuario
 from app.models.usuario import Usuario
 
 
@@ -31,3 +32,7 @@ class RepositorioUsuariosDB:
         self.db.add(usuario)
         self.db.flush() # flush, el commit lo hace quien orquesta la operación
         return usuario
+
+    def existe_administrador(self) -> bool:
+        consulta = select(Usuario.id).where(Usuario.rol == RolUsuario.ADMINISTRADOR.value).limit(1)
+        return self.db.scalar(consulta) is not None
