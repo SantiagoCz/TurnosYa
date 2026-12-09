@@ -1,6 +1,7 @@
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.exceptions.domain import (
     AccessDeniedError,
+    InvalidCredentialsError,
     NotAllowedOperationError,
     UserAlreadyExistsError,
     UserNotFoundError,
@@ -45,12 +46,12 @@ class ServicioUsuarios:
         return usuario
 
     def listar(
-            self,
-            actor: Usuario,
-            pagina: int = 1,
-            tamano: int = 20,
-            rol: RolUsuario | None = None,
-            activo: bool | None = None,
+        self,
+        actor: Usuario,
+        pagina: int = 1,
+        tamano: int = 20,
+        rol: RolUsuario | None = None,
+        activo: bool | None = None,
     ) -> list[Usuario]:
         _exigir_administrador(actor)
         return self.repositorio.listar(
@@ -60,38 +61,32 @@ class ServicioUsuarios:
             activo=activo,
         )
 
-    # ──── UPDATE ────
-
-    def actualizar(
-        self,
-        actor: Usuario,
-        usuario_id: int,
-        rol: RolUsuario | None = None,
-        activo: bool | None = None,
-    ) -> Usuario:
-        usuario = self.leer(actor, usuario_id)
-
-        if usuario.id == actor.id:
-            if activo is False:
-                raise NotAllowedOperationError("No podés desactivar tu propia cuenta")
-            if rol is not None and RolUsuario(rol) != RolUsuario.ADMINISTRADOR:
-                raise NotAllowedOperationError("No podés quitarte el rol de administrador")
-
-        if rol is not None:
-            usuario.rol = RolUsuario(rol).value
-        if activo is not None:
-            usuario.activo = activo
-        return self.repositorio.guardar(usuario)
+    # ──── UPDATE (contraseña) ────
 
     def resetear_password(self, actor: Usuario, usuario_id: int, password_nueva: str) -> Usuario:
         usuario = self.leer(actor, usuario_id)
         usuario.password_hash = hash_password(password_nueva)
         return self.repositorio.guardar(usuario)
 
-    # ──── UPDATE / (Estado)────
+    def cambiar_password_propia(
+        self, actor: Usuario, password_actual: str, password_nueva: str
+    ) -> Usuario:
+        if not verify_password(password_actual, actor.password_hash):
+            raise InvalidCredentialsError("La contraseña actual no es correcta")
+        actor.password_hash = hash_password(password_nueva)
+        return self.repositorio.guardar(actor)
+
+    # ──── ESTADO ────
+
+    def _cambiar_estado(self, actor: Usuario, usuario_id: int, activo: bool) -> Usuario:
+        usuario = self.leer(actor, usuario_id)
+        if usuario.id == actor.id and not activo:
+            raise NotAllowedOperationError("No podés desactivar tu propia cuenta")
+        usuario.activo = activo
+        return self.repositorio.guardar(usuario)
 
     def desactivar(self, actor: Usuario, usuario_id: int) -> Usuario:
-        return self.actualizar(actor, usuario_id, activo=False)
+        return self._cambiar_estado(actor, usuario_id, activo=False)
 
     def activar(self, actor: Usuario, usuario_id: int) -> Usuario:
-        return self.actualizar(actor, usuario_id, activo=True)
+        return self._cambiar_estado(actor, usuario_id, activo=True)
