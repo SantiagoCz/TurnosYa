@@ -8,7 +8,6 @@ from tests.services.repositorio_memoria_usuarios import RepositorioMemoriaUsuari
 
 CLAVE = "clave12345"
 
-
 @pytest.fixture
 def repositorio():
     repositorio = RepositorioMemoriaUsuarios()
@@ -31,21 +30,19 @@ def repositorio():
     return repositorio
 
 
-def test_login_correcto_devuelve_token(repositorio):
-    token = ServicioAuth(repositorio).login("a@x.com", CLAVE)
-    assert isinstance(token, str)
+class TestLogin:
+    def test_credenciales_correctas_devuelven_token(self, repositorio):
+        token = ServicioAuth(repositorio).login("a@x.com", CLAVE)
+        assert isinstance(token, str)
 
+    def test_contrasena_incorrecta_se_rechaza(self, repositorio):
+        with pytest.raises(InvalidCredentialsError):
+            ServicioAuth(repositorio).login("a@x.com", "mal")
 
-def test_contrasena_incorrecta_se_rechaza(repositorio):
-    with pytest.raises(InvalidCredentialsError):
-        ServicioAuth(repositorio).login("a@x.com", "mal")
+    def test_email_inexistente_se_rechaza(self, repositorio):
+        with pytest.raises(InvalidCredentialsError):
+            ServicioAuth(repositorio).login("nadie@x.com", CLAVE)
 
-
-def test_email_inexistente_se_rechaza(repositorio):
-    with pytest.raises(InvalidCredentialsError):
-        ServicioAuth(repositorio).login("nadie@x.com", CLAVE)
-
-
-def test_usuario_inactivo_no_puede_entrar(repositorio):
-    with pytest.raises(UserNotAvailableError):
-        ServicioAuth(repositorio).login("inactivo@x.com", CLAVE)
+    def test_usuario_inactivo_no_puede_entrar(self, repositorio):
+        with pytest.raises(UserNotAvailableError):
+            ServicioAuth(repositorio).login("inactivo@x.com", CLAVE)
