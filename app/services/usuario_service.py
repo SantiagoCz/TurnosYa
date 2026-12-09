@@ -44,9 +44,21 @@ class ServicioUsuarios:
             raise UserNotFoundError("Usuario no encontrado")
         return usuario
 
-    def listar(self, actor: Usuario, pagina: int = 1, tamano: int = 20) -> list[Usuario]:
+    def listar(
+            self,
+            actor: Usuario,
+            pagina: int = 1,
+            tamano: int = 20,
+            rol: RolUsuario | None = None,
+            activo: bool | None = None,
+    ) -> list[Usuario]:
         _exigir_administrador(actor)
-        return self.repositorio.listar(desde=(pagina - 1) * tamano, cantidad=tamano)
+        return self.repositorio.listar(
+            desde=(pagina - 1) * tamano,
+            cantidad=tamano,
+            rol=RolUsuario(rol).value if rol is not None else None,
+            activo=activo,
+        )
 
     # ──── UPDATE ────
 
@@ -70,3 +82,16 @@ class ServicioUsuarios:
         if activo is not None:
             usuario.activo = activo
         return self.repositorio.guardar(usuario)
+
+    def resetear_password(self, actor: Usuario, usuario_id: int, password_nueva: str) -> Usuario:
+        usuario = self.leer(actor, usuario_id)
+        usuario.password_hash = hash_password(password_nueva)
+        return self.repositorio.guardar(usuario)
+
+    # ──── UPDATE / (Estado)────
+
+    def desactivar(self, actor: Usuario, usuario_id: int) -> Usuario:
+        return self.actualizar(actor, usuario_id, activo=False)
+
+    def activar(self, actor: Usuario, usuario_id: int) -> Usuario:
+        return self.actualizar(actor, usuario_id, activo=True)
