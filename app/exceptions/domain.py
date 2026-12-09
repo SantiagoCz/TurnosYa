@@ -11,6 +11,8 @@ class DomainError(Exception):
         self.message = message
 
 
+# ── Excepciones de negocio (turnos) ──
+
 class AccessDeniedError(DomainError):
     """El usuario autenticado no tiene permisos para realizar esta acción."""
 
@@ -69,3 +71,35 @@ class PacienteRequeridoError(DomainError):
     """El administrador debe indicar el paciente_id al reservar un turno."""
 
     status_code = 422
+
+
+# ── Excepciones de autenticación ──
+
+class InvalidCredentialsError(DomainError):
+    """Email o contraseña incorrectos."""
+
+    status_code = 401
+
+
+class InvalidTokenError(DomainError):
+    """Token ausente, inválido o vencido."""
+
+    status_code = 401
+
+
+class UserNotAvailableError(DomainError):
+    """El usuario está inactivo o no existe."""
+
+    status_code = 401
+
+
+class UserNotFoundError(DomainError):
+    """El usuario indicado no existe."""
+
+    status_code = 404
+
+
+class UserAlreadyExistsError(DomainError):
+    """Ya existe un usuario con ese email."""
+
+    status_code = 409
