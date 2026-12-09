@@ -175,29 +175,25 @@ def test_impide_turno_en_el_pasado(db_session: Session, datos_base: dict) -> Non
         )
 
 
-@pytest.mark.parametrize(
-    "fecha_invalida",
-    [
+def test_impide_turno_fuera_de_horario(db_session: Session, datos_base: dict) -> None:
+    fechas_invalidas = [
         MARTES_0900,  # Día sin horario de atención
         datetime(2027, 1, 4, 8, 30),  # Antes de hora_desde (09:00)
         datetime(2027, 1, 4, 12, 0),  # Empieza justo en hora_hasta (excede franja)
         datetime(2027, 1, 4, 11, 45),  # Termina 12:15 (excede hora_hasta 12:00)
         datetime(2027, 1, 4, 9, 15),  # Desalineado con duración de 30 min
         datetime(2027, 1, 4, 9, 0, 30),  # Con segundos distintos de 0
-    ],
-)
-def test_impide_turno_fuera_de_horario(
-    db_session: Session, datos_base: dict, fecha_invalida: datetime
-) -> None:
-    datos = TurnoCrear(
-        profesional_id=datos_base["profesional"].id,
-        fecha_hora=fecha_invalida,
-    )
+    ]
 
-    with pytest.raises(TurnoFueraDeHorarioError):
-        turno_service.reservar_turno(
-            db_session, datos, datos_base["usuario_pac_1"], ahora=AHORA_REF
+    for fecha_invalida in fechas_invalidas:
+        datos = TurnoCrear(
+            profesional_id=datos_base["profesional"].id,
+            fecha_hora=fecha_invalida,
         )
+        with pytest.raises(TurnoFueraDeHorarioError):
+            turno_service.reservar_turno(
+                db_session, datos, datos_base["usuario_pac_1"], ahora=AHORA_REF
+            )
 
 
 def test_impide_reservar_con_profesional_inactivo(

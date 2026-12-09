@@ -106,7 +106,6 @@ def reservar_turno(
     db: Session,
     datos: TurnoCrear,
     usuario_actual: Usuario,
-    *,
     ahora: datetime | None = None,
 ) -> Turno:
     """Reserva un turno aplicando RF-05 y todas las reglas de RF-06."""
@@ -184,7 +183,6 @@ def reservar_turno(
 def listar_turnos_usuario(
     db: Session,
     usuario_actual: Usuario,
-    *,
     profesional_id: int | None = None,
     paciente_id: int | None = None,
     estado: EstadoTurno | None = None,

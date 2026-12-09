@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.models.enums import EstadoTurno
 
@@ -30,4 +30,4 @@ class TurnoRespuesta(BaseModel):
     estado: EstadoTurno
     motivo: str | None
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = {"from_attributes": True}
