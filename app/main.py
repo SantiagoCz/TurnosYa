@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI
 
 from app.exceptions.handler import register_exception_handlers
+from app.routers import auth, usuarios
 from app.routers.turnos import router as turnos_router
 
 logging.basicConfig(
@@ -20,6 +21,8 @@ app = FastAPI(
 
 register_exception_handlers(app)
 app.include_router(turnos_router)
+app.include_router(auth.router)
+app.include_router(usuarios.router)
 
 
 @app.get("/health", tags=["Sistema"])

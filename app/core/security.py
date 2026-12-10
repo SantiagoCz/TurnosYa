@@ -1,10 +1,9 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
 
 from app.config import settings
-
 
 # ── Contraseñas ──
 
@@ -19,7 +18,7 @@ def verify_password(raw: str, hashed: str) -> bool:
 # ── JWT ──
 
 def create_access_token(user_id: int, expires_delta: timedelta | None = None) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ttl = expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
     payload = {"sub": str(user_id), "iat": now, "exp": now + ttl}
     return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)

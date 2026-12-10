@@ -103,3 +103,8 @@ class UserAlreadyExistsError(DomainError):
     """Ya existe un usuario con ese email."""
 
     status_code = 409
+
+class NotAllowedOperationError(DomainError):
+    """Acción que el sistema no permite sobre una cuenta."""
+
+    status_code = 409
