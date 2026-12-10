@@ -1,6 +1,5 @@
 """Fixtures compartidas para pruebas contra PostgreSQL real."""
 
-from collections.abc import Generator
 from datetime import time
 
 import pytest
@@ -33,7 +32,7 @@ def _limpiar_tablas(db: Session) -> None:
 
 
 @pytest.fixture
-def db_session() -> Generator[Session, None, None]:
+def db_session():
     """Entrega una sesión limpia de PostgreSQL para cada test."""
     db = SessionLocal()
     _limpiar_tablas(db)
@@ -128,10 +127,10 @@ def datos_base(db_session: Session) -> dict:
 
 
 @pytest.fixture
-def client(db_session: Session) -> Generator[TestClient, None, None]:
+def client(db_session: Session):
     """Cliente HTTP de FastAPI conectado a la sesión de pruebas."""
 
-    def _override_get_db() -> Generator[Session, None, None]:
+    def _override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = _override_get_db

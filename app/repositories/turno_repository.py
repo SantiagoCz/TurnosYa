@@ -30,7 +30,6 @@ def obtener_turno_de_paciente(
 
 def listar_turnos(
     db: Session,
-    *,
     paciente_id: int | None = None,
     profesional_id: int | None = None,
     estado: EstadoTurno | None = None,
