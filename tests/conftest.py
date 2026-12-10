@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
+from app.dependencies import get_current_user
 from app.main import app
 from app.models import (
     Especialidad,
@@ -17,7 +18,6 @@ from app.models import (
     RolUsuario,
     Usuario,
 )
-from app.routers.turnos import obtener_usuario_actual
 
 
 def _limpiar_tablas(db: Session) -> None:
@@ -143,4 +143,4 @@ def client(db_session: Session):
 
 def autenticar_como(usuario: Usuario) -> None:
     """Inyecta el usuario autenticado en la dependencia de rutas para tests."""
-    app.dependency_overrides[obtener_usuario_actual] = lambda: usuario
+    app.dependency_overrides[get_current_user] = lambda: usuario
