@@ -62,4 +62,5 @@ alembic>=1.13
 psycopg2-binary>=2.9
 ruff>=0.8
 pytest>=8.0
-
+pyjwt
+bcrypt
