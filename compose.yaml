@@ -11,6 +11,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate: 
+        condition: service_completed_successfully
     develop:
       watch:
         - action: sync+restart
@@ -54,7 +56,15 @@ services:
     command: ruff check . --fix
     profiles:
       - dev
-
+  
+  migrate:
+    build: .
+    env_file:
+      - .env
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:
