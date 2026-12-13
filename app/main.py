@@ -4,6 +4,7 @@ import logging
 
 from fastapi import FastAPI
 
+from app.core.rate_limit import limiter
 from app.exceptions.handler import register_exception_handlers
 from app.routers import auth, usuarios
 from app.routers.turnos import router as turnos_router
@@ -19,6 +20,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.state.limiter = limiter
 register_exception_handlers(app)
 app.include_router(turnos_router)
 app.include_router(auth.router)
