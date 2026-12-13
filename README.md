@@ -3,12 +3,12 @@
 
 ## Levantar el proyecto
 
-1. *** Clonar el repositorio ***
+1. **Clonar el repositorio**
 ```bash
 git clone https://github.com/SantiagoCz/TurnosYa
 ```
 
-2. *** Variables de entorno ***
+2. **Variables de entorno**
 Por defecto y a modo de ejemplo hay una plantilla, para utilizarla con los datos que prefiera:
 
 ``` bash
@@ -16,25 +16,25 @@ cp .env.example .env
 ```
 
 
-3. *** Para empezar el desarrollo ***
+3. **Para empezar el desarrollo**
 
 ``` bash
 pip install -r requirements.txt
 ```
 
-4. *** Implementación de ruff ***
+4. **Implementación de ruff**
 
-*** Solo verificar *** 
+**Solo verificar** 
 ```bash
 docker compose --profile dev run lint
 ```
-***  Verificar y corregir ***
+**Verificar y corregir**
 ```bash
 docker compose --profile dev run lint-fix
 ```
 
 
-5. *** Para levantar el proyecto ***
+5. **Para levantar el proyecto**
 
 Se asume que tenes el comando _docker compose_ disponible
 ```bash
