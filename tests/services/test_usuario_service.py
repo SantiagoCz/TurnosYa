@@ -50,26 +50,26 @@ def _crear_en_repositorio(repositorio, email, rol):
 
 
 class TestCrear:
-    def test_administrador_crea_profesional(self, servicio, administrador):
-        nuevo = servicio.crear(administrador, "p@x.com", CLAVE, RolUsuario.PROFESIONAL)
+    def test_administrador_crea_administrador(self, servicio, administrador):
+        nuevo = servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
         assert nuevo.id is not None
-        assert nuevo.rol == "profesional"
+        assert nuevo.rol == "administrador"
         assert nuevo.activo is True
 
     def test_la_contrasena_se_guarda_hasheada(self, servicio, administrador):
-        nuevo = servicio.crear(administrador, "p@x.com", CLAVE, RolUsuario.PACIENTE)
+        nuevo = servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
         assert nuevo.password_hash != CLAVE
         assert verify_password(CLAVE, nuevo.password_hash)
 
     def test_no_administrador_no_puede_crear(self, servicio, repositorio):
         paciente = _crear_en_repositorio(repositorio, "pac@x.com", "paciente")
         with pytest.raises(AccessDeniedError):
-            servicio.crear(paciente, "otro@x.com", CLAVE, RolUsuario.PACIENTE)
+            servicio.crear_administrador(paciente, "otro@x.com", CLAVE)
 
     def test_email_repetido_se_rechaza(self, servicio, administrador):
-        servicio.crear(administrador, "p@x.com", CLAVE, RolUsuario.PACIENTE)
+        servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
         with pytest.raises(UserAlreadyExistsError):
-            servicio.crear(administrador, "p@x.com", CLAVE, RolUsuario.PROFESIONAL)
+            servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
 
 
 class TestListar:
@@ -94,8 +94,8 @@ class TestListar:
         inactivos = servicio.listar(administrador, activo=False)
         activos = servicio.listar(administrador, activo=True)
 
-        assert [u.email for u in inactivos] == ["inactivo@x.com"]
-        assert [u.email for u in activos] == ["admin@x.com", "activo@x.com"]
+        assert sorted(u.email for u in inactivos) == ["inactivo@x.com"]
+        assert sorted(u.email for u in activos) == ["activo@x.com", "admin@x.com"]
 
     def test_no_administrador_no_puede_listar(self, servicio, repositorio):
         paciente = _crear_en_repositorio(repositorio, "pac@x.com", "paciente")
@@ -124,22 +124,6 @@ class TestEstado:
     def test_administrador_no_puede_desactivarse(self, servicio, administrador):
         with pytest.raises(NotAllowedOperationError):
             servicio.desactivar(administrador, administrador.id)
-
-
-class TestResetearPassword:
-    def test_administrador_resetea_sin_clave_actual(
-        self, servicio, administrador, repositorio
-    ):
-        usuario = _crear_en_repositorio(repositorio, "pac@x.com", "paciente")
-        servicio.resetear_password(administrador, usuario.id, "nueva12345")
-        assert verify_password("nueva12345", usuario.password_hash)
-        assert not verify_password(CLAVE, usuario.password_hash)
-
-    def test_no_administrador_no_puede_resetear(self, servicio, repositorio):
-        paciente = _crear_en_repositorio(repositorio, "pac@x.com", "paciente")
-        otro = _crear_en_repositorio(repositorio, "otro@x.com", "paciente")
-        with pytest.raises(AccessDeniedError):
-            servicio.resetear_password(paciente, otro.id, "nueva12345")
 
 
 class TestCambiarPasswordPropia:

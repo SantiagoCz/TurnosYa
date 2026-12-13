@@ -1,13 +1,11 @@
 from pydantic import BaseModel
 
-from app.models.enums import RolUsuario
-from app.schemas.common import EmailNormalizado, NombreNormalizado, PasswordValidador
+from app.schemas.common import EmailNormalizado, PasswordValidador
 
 
-class UsuarioCrear(BaseModel):
+class UsuarioAdminCrear(BaseModel):
     email: EmailNormalizado
     password: PasswordValidador
-    rol: RolUsuario
 
 
 class UsuarioResetearPassword(BaseModel):
