@@ -2,33 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Query, status
 
-from app.database import get_db
+from app.dependencies import CurrentUser, DbSession
 from app.models.enums import EstadoTurno
-from app.models.usuario import Usuario
 from app.schemas.turno import TurnoCrear, TurnoRespuesta
 from app.services import turno_service
 
 router = APIRouter(prefix="/turnos", tags=["Turnos"])
-
-
-def obtener_usuario_actual() -> Usuario:
-    """Dependencia de autenticación pendiente de enlazar con el módulo de Dev 3.
-
-    Al integrar la rama `feature/auth-roles`, reemplazar por la dependencia JWT
-    real de Dev 3 o sobrescribir mediante `app.dependency_overrides` en tests.
-    """
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="No autenticado",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-
-DbSession = Annotated[Session, Depends(get_db)]
-UsuarioActual = Annotated[Usuario, Depends(obtener_usuario_actual)]
 
 
 @router.post(
@@ -40,7 +21,7 @@ UsuarioActual = Annotated[Usuario, Depends(obtener_usuario_actual)]
 def reservar_turno(
     datos: TurnoCrear,
     db: DbSession,
-    usuario_actual: UsuarioActual,
+    usuario_actual: CurrentUser,
 ) -> TurnoRespuesta:
     """Reserva un turno para el paciente autenticado o por un administrador (RF-05/06)."""
     return turno_service.reservar_turno(db, datos, usuario_actual)
@@ -53,7 +34,7 @@ def reservar_turno(
 )
 def listar_turnos(
     db: DbSession,
-    usuario_actual: UsuarioActual,
+    usuario_actual: CurrentUser,
     profesional_id: Annotated[int | None, Query(gt=0)] = None,
     paciente_id: Annotated[int | None, Query(gt=0)] = None,
     estado: Annotated[EstadoTurno | None, Query()] = None,
@@ -76,7 +57,7 @@ def listar_turnos(
 def obtener_turno(
     turno_id: int,
     db: DbSession,
-    usuario_actual: UsuarioActual,
+    usuario_actual: CurrentUser,
 ) -> TurnoRespuesta:
     """Devuelve un turno verificando permisos y propiedad del recurso."""
     return turno_service.obtener_turno_usuario(db, turno_id, usuario_actual)
@@ -90,7 +71,7 @@ def obtener_turno(
 def cancelar_turno(
     turno_id: int,
     db: DbSession,
-    usuario_actual: UsuarioActual,
+    usuario_actual: CurrentUser,
 ) -> TurnoRespuesta:
     """Cancela un turno y libera automáticamente su horario (RF-07)."""
     return turno_service.cancelar_turno(db, turno_id, usuario_actual)

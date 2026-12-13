@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from app.core.security import create_access_token
 from tests.conftest import autenticar_como
 
 
@@ -72,3 +73,44 @@ def test_flujo_completo_reserva_conflicto_y_cancelacion(
     resp_todos = client.get("/turnos")
     assert resp_todos.status_code == 200
     assert len(resp_todos.json()) == 2
+
+
+def test_flujo_turnos_con_jwt_real(client: TestClient, datos_base: dict) -> None:
+    """Prueba /turnos de punta a punta enviando tokens Bearer JWT reales."""
+    fecha = _proximo_lunes_a_las(10, 0)
+    payload = {
+        "profesional_id": datos_base["profesional"].id,
+        "fecha_hora": fecha.isoformat(),
+        "motivo": "Consulta con JWT real",
+    }
+
+    # Token inválido -> 401
+    resp_invalido = client.post(
+        "/turnos",
+        json=payload,
+        headers={"Authorization": "Bearer token.invalido.aqui"},
+    )
+    assert resp_invalido.status_code == 401
+
+    token_pac_1 = create_access_token(datos_base["usuario_pac_1"].id)
+    token_pac_2 = create_access_token(datos_base["usuario_pac_2"].id)
+    headers_pac_1 = {"Authorization": f"Bearer {token_pac_1}"}
+    headers_pac_2 = {"Authorization": f"Bearer {token_pac_2}"}
+
+    # Paciente 1 reserva con su JWT real -> 201
+    resp_creado = client.post("/turnos", json=payload, headers=headers_pac_1)
+    assert resp_creado.status_code == 201
+    turno_id = resp_creado.json()["id"]
+    assert resp_creado.json()["paciente_id"] == datos_base["paciente_1"].id
+
+    # Paciente 2 con su JWT real no puede ver ni cancelar el turno de Paciente 1 -> 404
+    assert client.get(f"/turnos/{turno_id}", headers=headers_pac_2).status_code == 404
+    assert (
+        client.patch(f"/turnos/{turno_id}/cancelar", headers=headers_pac_2).status_code
+        == 404
+    )
+
+    # Paciente 1 cancela con su JWT real -> 200
+    resp_cancelado = client.patch(f"/turnos/{turno_id}/cancelar", headers=headers_pac_1)
+    assert resp_cancelado.status_code == 200
+    assert resp_cancelado.json()["estado"] == "cancelado"
