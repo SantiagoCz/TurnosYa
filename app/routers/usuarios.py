@@ -7,11 +7,7 @@ from app.database import get_db
 from app.dependencies import CurrentUser, require_roles
 from app.models.enums import RolUsuario
 from app.repositories.usuario_repository import RepositorioUsuariosDB
-from app.schemas.auth.usuarios import (
-    UsuarioCambiarPassword,
-    UsuarioCrear,
-    UsuarioResetearPassword,
-)
+from app.schemas.auth.usuarios import UsuarioAdminCrear, UsuarioCambiarPassword
 from app.services.usuario_service import ServicioUsuarios
 
 router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
@@ -19,8 +15,6 @@ router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 DbSession = Annotated[Session, Depends(get_db)]
 
 solo_administrador = Depends(require_roles(RolUsuario.ADMINISTRADOR))
-
-# TODO: vincular un Usuario a un Profesional o Paciente existente (que esté activo y no tenga usuario)
 
 
 def get_servicio(db: DbSession) -> ServicioUsuarios:
@@ -35,17 +29,17 @@ ServicioUsuariosDep = Annotated[ServicioUsuarios, Depends(get_servicio)]
 @router.post(
     "",
     status_code=201,
-    summary="Crear usuario de cualquier rol",
-    description="Solo administrador. Crea la cuenta; el alta de profesional o paciente es otra operación.",
+    summary="Crear usuario administrador",
+    description="Solo administrador. Crea una cuenta de administrador.",
     dependencies=[solo_administrador],
 )
 def crear_usuario(
-    datos: UsuarioCrear,
+    datos: UsuarioAdminCrear,
     actual: CurrentUser,
     db: DbSession,
     servicio: ServicioUsuariosDep,
 ):
-    usuario = servicio.crear(actual, datos.email, datos.password, datos.rol)
+    usuario = servicio.crear_administrador(actual, datos.email, datos.password)
     db.commit()
     return {"id": usuario.id, "email": usuario.email, "rol": usuario.rol, "activo": usuario.activo}
 
@@ -100,24 +94,6 @@ def cambiar_mi_password(
     servicio.cambiar_password_propia(actual, datos.password_actual, datos.password_nueva)
     db.commit()
     return {"mensaje": "Contraseña actualizada"}
-
-
-@router.patch(
-    "/{usuario_id}/password",
-    summary="Resetear contraseña de un usuario",
-    description="Solo administrador. No pide la contraseña actual. Problema: el admin la elige.",
-    dependencies=[solo_administrador],
-)
-def resetear_password(
-    usuario_id: int,
-    datos: UsuarioResetearPassword,
-    actual: CurrentUser,
-    db: DbSession,
-    servicio: ServicioUsuariosDep,
-):
-    servicio.resetear_password(actual, usuario_id, datos.password)
-    db.commit()
-    return {"id": usuario_id, "mensaje": "Contraseña restablecida"}
 
 
 # ──── ESTADO ────

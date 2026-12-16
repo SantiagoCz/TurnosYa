@@ -1,6 +1,5 @@
 from app.core.security import hash_password, verify_password
 from app.exceptions.domain import (
-    AccessDeniedError,
     InvalidCredentialsError,
     NotAllowedOperationError,
     UserAlreadyExistsError,
@@ -9,11 +8,7 @@ from app.exceptions.domain import (
 from app.models.enums import RolUsuario
 from app.models.usuario import Usuario
 from app.repositories.usuario_repository import RepositorioUsuarios
-
-
-def _exigir_administrador(actor: Usuario) -> None:
-    if RolUsuario(actor.rol) != RolUsuario.ADMINISTRADOR:
-        raise AccessDeniedError("Solo un administrador puede realizar esta acción")
+from app.services.permisos import exigir_administrador
 
 
 class ServicioUsuarios:
@@ -28,18 +23,20 @@ class ServicioUsuarios:
         return Usuario(
             email=email,
             password_hash=hash_password(password),
-            rol=RolUsuario(rol).value,
+            rol=rol.value,
             activo=True,
         )
 
-    def crear(self, actor: Usuario, email: str, password: str, rol: RolUsuario) -> Usuario:
-        _exigir_administrador(actor)
-        return self.repositorio.guardar(self.construir_usuario(email, password, rol))
+    def crear_administrador(self, actor: Usuario, email: str, password: str) -> Usuario:
+        exigir_administrador(actor)
+        return self.repositorio.guardar(
+            self.construir_usuario(email, password, RolUsuario.ADMINISTRADOR)
+        )
 
     # ──── READ ────
 
     def leer(self, actor: Usuario, usuario_id: int) -> Usuario:
-        _exigir_administrador(actor)
+        exigir_administrador(actor)
         usuario = self.repositorio.buscar_por_id(usuario_id)
         if usuario is None:
             raise UserNotFoundError("Usuario no encontrado")
@@ -53,7 +50,7 @@ class ServicioUsuarios:
         rol: RolUsuario | None = None,
         activo: bool | None = None,
     ) -> list[Usuario]:
-        _exigir_administrador(actor)
+        exigir_administrador(actor)
         return self.repositorio.listar(
             desde=(pagina - 1) * tamano,
             cantidad=tamano,
@@ -62,11 +59,6 @@ class ServicioUsuarios:
         )
 
     # ──── UPDATE (contraseña) ────
-
-    def resetear_password(self, actor: Usuario, usuario_id: int, password_nueva: str) -> Usuario:
-        usuario = self.leer(actor, usuario_id)
-        usuario.password_hash = hash_password(password_nueva)
-        return self.repositorio.guardar(usuario)
 
     def cambiar_password_propia(
         self, actor: Usuario, password_actual: str, password_nueva: str
