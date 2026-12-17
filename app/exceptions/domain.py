@@ -72,6 +72,36 @@ class PacienteRequeridoError(DomainError):
 
     status_code = 422
 
+# ── Excepciones de negocio (profesionales - pacientes) ──
+
+class EspecialidadNoEncontradaError(DomainError):
+    """La especialidad indicada no existe o está inactiva."""
+
+    status_code = 404
+
+
+class EspecialidadDuplicadaError(DomainError):
+    """Ya existe una especialidad con ese nombre."""
+
+    status_code = 409
+
+
+class EspecialidadEnUsoError(DomainError):
+    """La especialidad no puede desactivarse porque tiene profesionales activos."""
+
+    status_code = 409
+
+
+class HorarioNoEncontradoError(DomainError):
+    """El horario de atención indicado no existe."""
+
+    status_code = 404
+
+
+class HorarioSuperpuestoError(DomainError):
+    """La franja se superpone con un horario de atención existente del profesional."""
+
+    status_code = 409
 
 # ── Excepciones de autenticación ──
 
