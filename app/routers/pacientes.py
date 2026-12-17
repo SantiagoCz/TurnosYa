@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.core.rate_limit import limiter
 from app.database import get_db
 from app.dependencies import CurrentUser, require_roles
 from app.models.enums import RolUsuario
@@ -37,9 +38,14 @@ ServicioPacientesDep = Annotated[ServicioPacientes, Depends(get_servicio)]
     status_code=201,
     response_model=PacienteRespuesta,
     summary="Registrar paciente",
-    description="Público. El rol se fija en el servidor; no se puede elegir desde el cliente.",
+    description="Público, con rate limit por IP. El rol se fija en el servidor.",
 )
-def registrar_paciente(datos: PacienteCrear, servicio: ServicioPacientesDep):
+@limiter.limit("5/minute")
+def registrar_paciente(
+    request: Request,
+    datos: PacienteCrear,
+    servicio: ServicioPacientesDep,
+):
     return servicio.registrar(datos)
 
 
