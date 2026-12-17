@@ -1,5 +1,0 @@
-POSTGRES_USER=appuser
-POSTGRES_PASSWORD=Safepassword123
-POSTGRES_DB=appdb
-DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-SECRET_KEY=Supersecretkey_needed_for_development_and_production_mostly_maybe_surely_48721

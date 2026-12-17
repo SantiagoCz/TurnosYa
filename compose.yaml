@@ -17,7 +17,7 @@ services:
       watch:
         - action: sync+restart
           path: ./app
-          target: /app
+          target: /app/app
         - action: rebuild
           path: requirements.txt
 

@@ -1,46 +1,56 @@
-# Proyecto Final  by SGMG Software.
+# TurnosYa API — Proyecto Final (Grupo SGMG. Software)
 
+API REST para la gestión administrativa de turnos de un consultorio médico, desarrollada con FastAPI, SQLAlchemy 2.0, Alembic y PostgreSQL 18.
 
 ## Levantar el proyecto
 
 1. **Clonar el repositorio**
 ```bash
 git clone https://github.com/SantiagoCz/TurnosYa
+cd TurnosYa
 ```
 
-2. **Variables de entorno**
-Por defecto y a modo de ejemplo hay una plantilla, para utilizarla con los datos que prefiera:
+2. **Configurar variables de entorno**
 
-``` bash
+Crear el archivo `.env` a partir de la plantilla (podés ajustar usuario, contraseña o `SECRET_KEY` si lo preferís):
+```bash
 cp .env.example .env
 ```
 
+3. **Levantar todo el stack (PostgreSQL + migraciones Alembic + API)**
 
-3. **Para empezar el desarrollo**
-
-``` bash
-pip install -r requirements.txt
-```
-
-4. **Implementación de ruff**
-
-**Solo verificar** 
+Se asume que tenés `docker compose` disponible:
 ```bash
-docker compose --profile dev run lint
+docker compose up -d --build
 ```
-**Verificar y corregir**
+
+Este comando levanta la base de datos `db`, espera a que esté saludable, ejecuta `alembic upgrade head` en el servicio `migrate` y finalmente inicia la API en `http://localhost:8000` (documentación interactiva Swagger en `http://localhost:8000/docs` y chequeo de salud en `http://localhost:8000/health`).
+
+4. **Crear el primer usuario administrador**
+
+Las cuentas de administrador no se crean desde el registro público (RF-01). Una vez levantado el stack, ejecutá:
 ```bash
-docker compose --profile dev run lint-fix
+docker compose exec api python -m scripts.crear_admin
 ```
 
+5. **Modo desarrollo (opcional)**
 
-5. **Para levantar el proyecto**
-
-Se asume que tenes el comando _docker compose_ disponible
+- Para recarga automática con Docker Compose Watch:
 ```bash
 docker compose watch
 ```
+- Para entorno local sin contenedor:
+```bash
+pip install -r requirements.txt
+```
 
-*watch* te permite desarrollar con los servicios de _db_ y _api_ sin preocuparte por lo que el desarrollo hace a la api directamente.
+6. **Linting con Ruff (RNF-07)**
 
-RNF-08 pendiente
+- Solo verificar:
+```bash
+docker compose --profile dev run --rm lint
+```
+- Verificar y corregir automáticamente:
+```bash
+docker compose --profile dev run --rm lint-fix
+```
