@@ -102,3 +102,39 @@ def test_profesional_no_puede_editar_perfil_ajeno(cliente, profesional_autentica
     )
 
     assert respuesta.status_code == 404
+
+
+def test_profesional_puede_ver_su_propio_perfil(
+    cliente, profesional_autenticado, repo_usuarios, db
+):
+    repo_prof = RepositorioMemoriaProfesionales()
+    repo_esp = RepositorioMemoriaEspecialidades()
+    esp = _esp(repo_esp)
+    propio = repo_prof.guardar(
+        profesional_de(profesional_autenticado, esp.id)
+    )
+    app.dependency_overrides[router.get_servicio] = _servicio(
+        db, repo_usuarios, repo_prof, repo_esp
+    )
+
+    respuesta = cliente.get(f"/profesionales/{propio.id}")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["id"] == propio.id
+
+
+def test_profesional_no_puede_ver_perfil_ajeno(
+    cliente, profesional_autenticado, repo_usuarios, db
+):
+    repo_prof = RepositorioMemoriaProfesionales()
+    repo_esp = RepositorioMemoriaEspecialidades()
+    esp = _esp(repo_esp)
+    otra = repo_usuarios.guardar(usuario("otro@x.com", "profesional"))
+    ajeno = repo_prof.guardar(profesional_de(otra, esp.id))
+    app.dependency_overrides[router.get_servicio] = _servicio(
+        db, repo_usuarios, repo_prof, repo_esp
+    )
+
+    respuesta = cliente.get(f"/profesionales/{ajeno.id}")
+
+    assert respuesta.status_code == 403

@@ -141,6 +141,36 @@ class TestLeer:
         with pytest.raises(ProfesionalNoEncontradoError):
             servicio.leer(paciente, profesional_activo.id)
 
+    def test_profesional_lee_su_propio_perfil(self, servicio, profesional_activo):
+        assert (
+            servicio.leer(profesional_activo.usuario, profesional_activo.id)
+            is profesional_activo
+        )
+
+    def test_profesional_lee_su_propio_perfil_aunque_este_inactivo(
+        self, servicio, profesional_activo
+    ):
+        profesional_activo.activo = False
+        assert (
+            servicio.leer(profesional_activo.usuario, profesional_activo.id)
+            is profesional_activo
+        )
+
+    def test_profesional_no_puede_leer_perfil_ajeno(
+        self,
+        servicio,
+        repo_usuarios,
+        repo_profesionales,
+        especialidad_activa,
+        profesional_activo,
+    ):
+        otra_cuenta = repo_usuarios.guardar(usuario("otro@x.com", "profesional"))
+        ajeno = repo_profesionales.guardar(
+            profesional_de(otra_cuenta, especialidad_activa.id)
+        )
+        with pytest.raises(AccessDeniedError):
+            servicio.leer(profesional_activo.usuario, ajeno.id)
+
     def test_inexistente_da_error(self, servicio, administrador):
         with pytest.raises(ProfesionalNoEncontradoError):
             servicio.leer(administrador, 999)

@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.exceptions.domain import (
+    AccessDeniedError,
     EspecialidadNoEncontradaError,
     ProfesionalNoEncontradoError,
 )
@@ -83,12 +84,26 @@ class ServicioProfesionales:
         )
 
     def leer(self, actor: Usuario, profesional_id: int) -> Profesional:
-        exigir_roles(actor, RolUsuario.ADMINISTRADOR, RolUsuario.PACIENTE)
+        exigir_roles(
+            actor,
+            RolUsuario.ADMINISTRADOR,
+            RolUsuario.PACIENTE,
+            RolUsuario.PROFESIONAL,
+        )
         profesional = self.repo_profesionales.buscar_por_id(profesional_id)
         if profesional is None:
             raise ProfesionalNoEncontradoError("Profesional no encontrado")
+
+        if actor.rol == RolUsuario.PROFESIONAL.value:
+            if profesional.usuario_id != actor.id:
+                raise AccessDeniedError(
+                    "No tenés permiso para ver el perfil de otro profesional"
+                )
+            return profesional
+
         if actor.rol == RolUsuario.PACIENTE.value and not profesional.activo:
             raise ProfesionalNoEncontradoError("Profesional no encontrado")
+
         return profesional
 
     # ──── UPDATE ────

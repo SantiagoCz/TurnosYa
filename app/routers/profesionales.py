@@ -26,7 +26,13 @@ solo_administrador = Depends(require_roles(RolUsuario.ADMINISTRADOR))
 admin_o_paciente = Depends(
     require_roles(RolUsuario.ADMINISTRADOR, RolUsuario.PACIENTE)
 )
-
+admin_paciente_o_profesional = Depends(
+    require_roles(
+        RolUsuario.ADMINISTRADOR,
+        RolUsuario.PACIENTE,
+        RolUsuario.PROFESIONAL,
+    )
+)
 
 def get_servicio(db: DbSession) -> ServicioProfesionales:
     return ServicioProfesionales(
@@ -97,8 +103,8 @@ def listar_disponibles(
     "/{profesional_id}",
     response_model=ProfesionalRespuesta,
     summary="Obtener profesional por ID",
-    description="Administrador o paciente. El paciente no ve profesionales inactivos.",
-    dependencies=[admin_o_paciente],
+    description="Administrador, paciente (solo activos) o el propio profesional autenticado.",
+    dependencies=[admin_paciente_o_profesional],
 )
 def obtener_profesional(
     profesional_id: int,
