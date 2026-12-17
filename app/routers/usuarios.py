@@ -7,7 +7,11 @@ from app.database import get_db
 from app.dependencies import CurrentUser, require_roles
 from app.models.enums import RolUsuario
 from app.repositories.usuario_repository import RepositorioUsuariosDB
-from app.schemas.auth.usuarios import UsuarioAdminCrear, UsuarioCambiarPassword
+from app.schemas.auth.usuarios import (
+    UsuarioAdminCrear,
+    UsuarioCambiarPassword,
+    UsuarioRespuesta,
+)
 from app.services.usuario_service import ServicioUsuarios
 
 router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
@@ -18,7 +22,7 @@ solo_administrador = Depends(require_roles(RolUsuario.ADMINISTRADOR))
 
 
 def get_servicio(db: DbSession) -> ServicioUsuarios:
-    return ServicioUsuarios(RepositorioUsuariosDB(db))
+    return ServicioUsuarios(db, RepositorioUsuariosDB(db))
 
 
 ServicioUsuariosDep = Annotated[ServicioUsuarios, Depends(get_servicio)]
@@ -29,6 +33,7 @@ ServicioUsuariosDep = Annotated[ServicioUsuarios, Depends(get_servicio)]
 @router.post(
     "",
     status_code=201,
+    response_model=UsuarioRespuesta,
     summary="Crear usuario administrador",
     description="Solo administrador. Crea una cuenta de administrador.",
     dependencies=[solo_administrador],
@@ -36,18 +41,16 @@ ServicioUsuariosDep = Annotated[ServicioUsuarios, Depends(get_servicio)]
 def crear_usuario(
     datos: UsuarioAdminCrear,
     actual: CurrentUser,
-    db: DbSession,
     servicio: ServicioUsuariosDep,
 ):
-    usuario = servicio.crear_administrador(actual, datos.email, datos.password)
-    db.commit()
-    return {"id": usuario.id, "email": usuario.email, "rol": usuario.rol, "activo": usuario.activo}
+    return servicio.crear_administrador(actual, datos.email, datos.password)
 
 
 # ──── READ ────
 
 @router.get(
     "",
+    response_model=list[UsuarioRespuesta],
     summary="Listar usuarios",
     description="Solo administrador. Paginado, con filtros opcionales por rol y estado.",
     dependencies=[solo_administrador],
@@ -60,12 +63,12 @@ def listar_usuarios(
     rol: RolUsuario | None = None,
     activo: bool | None = None,
 ):
-    usuarios = servicio.listar(actual, pagina=pagina, tamano=tamano, rol=rol, activo=activo)
-    return [{"id": u.id, "email": u.email, "rol": u.rol, "activo": u.activo} for u in usuarios]
+    return servicio.listar(actual, pagina=pagina, tamano=tamano, rol=rol, activo=activo)
 
 
 @router.get(
     "/{usuario_id}",
+    response_model=UsuarioRespuesta,
     summary="Obtener usuario por ID",
     dependencies=[solo_administrador],
 )
@@ -74,8 +77,7 @@ def obtener_usuario(
     actual: CurrentUser,
     servicio: ServicioUsuariosDep,
 ):
-    u = servicio.leer(actual, usuario_id)
-    return {"id": u.id, "email": u.email, "rol": u.rol, "activo": u.activo}
+    return servicio.leer(actual, usuario_id)
 
 
 # ──── UPDATE (contraseña) ────
@@ -88,11 +90,9 @@ def obtener_usuario(
 def cambiar_mi_password(
     datos: UsuarioCambiarPassword,
     actual: CurrentUser,
-    db: DbSession,
     servicio: ServicioUsuariosDep,
 ):
     servicio.cambiar_password_propia(actual, datos.password_actual, datos.password_nueva)
-    db.commit()
     return {"mensaje": "Contraseña actualizada"}
 
 
@@ -100,31 +100,27 @@ def cambiar_mi_password(
 
 @router.patch(
     "/{usuario_id}/desactivar",
+    response_model=UsuarioRespuesta,
     summary="Desactivar usuario",
     dependencies=[solo_administrador],
 )
 def desactivar_usuario(
     usuario_id: int,
     actual: CurrentUser,
-    db: DbSession,
     servicio: ServicioUsuariosDep,
 ):
-    u = servicio.desactivar(actual, usuario_id)
-    db.commit()
-    return {"id": u.id, "activo": u.activo}
+    return servicio.desactivar(actual, usuario_id)
 
 
 @router.patch(
     "/{usuario_id}/activar",
+    response_model=UsuarioRespuesta,
     summary="Activar usuario",
     dependencies=[solo_administrador],
 )
 def activar_usuario(
     usuario_id: int,
     actual: CurrentUser,
-    db: DbSession,
     servicio: ServicioUsuariosDep,
 ):
-    u = servicio.activar(actual, usuario_id)
-    db.commit()
-    return {"id": u.id, "activo": u.activo}
+    return servicio.activar(actual, usuario_id)
