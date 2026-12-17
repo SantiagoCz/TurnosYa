@@ -1,4 +1,4 @@
-
+# app/services/permisos.py
 from app.exceptions.domain import AccessDeniedError
 from app.models.enums import RolUsuario
 from app.models.usuario import Usuario
