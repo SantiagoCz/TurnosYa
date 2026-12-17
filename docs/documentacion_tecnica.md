@@ -242,14 +242,16 @@ Todos los schemas son Pydantic v2. Los campos marcados con `?` son opcionales. L
 | `LoginRequest` | `email`, `password` | `email` normalizado a minúsculas y sin espacios |
 | `UsuarioAdminCrear` | `email`, `password` | `password` mínimo 8 caracteres. El rol no se envía: siempre es administrador. |
 | `UsuarioCambiarPassword` | `password_actual`, `password_nueva` | `password_nueva` mínimo 8 caracteres |
-| `EspecialidadCrear` | `nombre` | Entre 2 y 100 caracteres. Espacios colapsados y capitalización de título. Sin distinguir mayúsculas al comparar. |
+| `EspecialidadCrear` | `nombre` | Entre 2 y 100 caracteres. Solo letras, espacios, guiones y barras. Espacios colapsados y capitalización de título. Sin distinguir mayúsculas al comparar. |
 | `EspecialidadActualizar` | `nombre?` | Mismas reglas que `EspecialidadCrear` |
-| `ProfesionalCrear` | `email`, `password`, `nombre`, `apellido`, `matricula`, `especialidad_id`, `duracion_turno_minutos` (default 30) | `nombre` y `apellido` hasta 100 caracteres. `matricula` de 1 a 50. Duración entre 1 y 240 minutos. |
-| `ProfesionalActualizar` | `nombre?`, `apellido?`, `especialidad_id?`, `duracion_turno_minutos?` | No incluye `activo`: se cambia con activar y desactivar. |
-| `ProfesionalActualizarPropio` | `nombre?`, `apellido?` | Solo datos personales. |
-| `PacienteCrear` | `email`, `password`, `nombre`, `apellido`, `documento`, `telefono?` | `documento` de 7 u 8 dígitos, sin puntos ni letras. `telefono` hasta 30 caracteres. El rol no se envía. |
-| `PacienteActualizar` | `nombre?`, `apellido?`, `telefono?` | No incluye `documento`: no es editable. |
+| `ProfesionalCrear` | `email`, `password`, `nombre`, `apellido`, `matricula`, `especialidad_id`, `duracion_turno_minutos` (default 30) | `nombre` solo letras, espacios, guiones o apóstrofes, hasta 100 caracteres, sin títulos. `apellido` igual, pero admite `Dr.`, `Dra.` o `Lic.` al inicio, con punto y espacio. `matricula` de 1 a 50. Duración entre 1 y 240. |
+| `ProfesionalActualizar` | `nombre?`, `apellido?`, `especialidad_id?`, `duracion_turno_minutos?` | Mismas reglas de texto que `ProfesionalCrear`. No incluye `activo`: se cambia con activar y desactivar. |
+| `ProfesionalActualizarPropio` | `nombre?`, `apellido?` | Mismas reglas de texto que `ProfesionalCrear`. Solo datos personales. |
+| `PacienteCrear` | `email`, `password`, `nombre`, `apellido`, `documento`, `telefono?` | `nombre` y `apellido` solo letras, espacios, guiones o apóstrofes, sin títulos. `documento` de 7 u 8 dígitos, sin puntos ni letras. `telefono` hasta 30 caracteres. El rol no se envía. |
+| `PacienteActualizar` | `nombre?`, `apellido?`, `telefono?` | Mismas reglas de texto que `PacienteCrear`. No incluye `documento`: no es editable. |
 | `HorarioAtencionCrear` | `dia_semana`, `hora_desde`, `hora_hasta` | `dia_semana` entre 0 (lunes) y 6 (domingo). `hora_desde` debe ser anterior a `hora_hasta`. |
+
+> **Reglas de texto:** nombres y apellidos aceptan letras (incluidas tildes y ñ), espacios, guiones y apóstrofes. Los títulos `Dr.`, `Dra.` y `Lic.` solo se aceptan al inicio del apellido de un profesional. No se admiten dígitos. Los espacios se colapsan y el texto se capitaliza con `.title()`, así que "de la cruz" queda "De La Cruz". Nombres de especialidad: letras, espacios, guiones y barras.
 
 ### 8.2 Salida
 
