@@ -8,10 +8,15 @@ class UsuarioAdminCrear(BaseModel):
     password: PasswordValidador
 
 
-class UsuarioResetearPassword(BaseModel):
-    password: PasswordValidador
-
-
 class UsuarioCambiarPassword(BaseModel):
     password_actual: str
     password_nueva: PasswordValidador
+
+
+class UsuarioRespuesta(BaseModel):
+    id: int
+    email: str
+    rol: str
+    activo: bool
+
+    model_config = {"from_attributes": True}

@@ -1,3 +1,5 @@
+from sqlalchemy.orm import Session
+
 from app.core.security import hash_password, verify_password
 from app.exceptions.domain import (
     InvalidCredentialsError,
@@ -12,7 +14,8 @@ from app.services.permisos import exigir_administrador
 
 
 class ServicioUsuarios:
-    def __init__(self, repositorio: RepositorioUsuarios):
+    def __init__(self, db: Session, repositorio: RepositorioUsuarios):
+        self.db = db
         self.repositorio = repositorio
 
     # ──── CREATE ────
@@ -27,11 +30,20 @@ class ServicioUsuarios:
             activo=True,
         )
 
+    def crear_usuario_con_rol(
+            self, email: str, password: str, rol: RolUsuario
+    ) -> Usuario:
+        usuario = self.construir_usuario(email, password, rol)
+        self.repositorio.guardar(usuario)  # flush
+        return usuario
+
     def crear_administrador(self, actor: Usuario, email: str, password: str) -> Usuario:
         exigir_administrador(actor)
-        return self.repositorio.guardar(
+        usuario = self.repositorio.guardar(
             self.construir_usuario(email, password, RolUsuario.ADMINISTRADOR)
         )
+        self.db.commit()
+        return usuario
 
     # ──── READ ────
 
@@ -66,7 +78,9 @@ class ServicioUsuarios:
         if not verify_password(password_actual, actor.password_hash):
             raise InvalidCredentialsError("La contraseña actual no es correcta")
         actor.password_hash = hash_password(password_nueva)
-        return self.repositorio.guardar(actor)
+        self.repositorio.guardar(actor)
+        self.db.commit()
+        return actor
 
     # ──── ESTADO ────
 
@@ -75,7 +89,9 @@ class ServicioUsuarios:
         if usuario.id == actor.id and not activo:
             raise NotAllowedOperationError("No podés desactivar tu propia cuenta")
         usuario.activo = activo
-        return self.repositorio.guardar(usuario)
+        self.repositorio.guardar(usuario)
+        self.db.commit()
+        return usuario
 
     def desactivar(self, actor: Usuario, usuario_id: int) -> Usuario:
         return self._cambiar_estado(actor, usuario_id, activo=False)
