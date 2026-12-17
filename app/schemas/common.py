@@ -22,8 +22,8 @@ _PATRON_APELLIDO = _PALABRAS
 # Apellido de profesional: admite título opcional al inicio.
 _PATRON_APELLIDO_PROFESIONAL = rf"(?:{_TITULOS})?{_PALABRAS}"
 
-# Nombre de especialidad: letras separadas por espacio, guion o barra.
-_PATRON_ESPECIALIDAD = rf"{_PARTE}(?:[ \-/]{_PARTE})*"
+# Nombre de especialidad: palabras separadas por espacios, guiones o barra (con o sin espacios).
+_PATRON_ESPECIALIDAD = rf"{_PARTE}(?:(?:[ -]+| ?/ ?){_PARTE})*"
 
 
 def _normalizar_email(valor: object) -> object:

@@ -242,7 +242,7 @@ Todos los schemas son Pydantic v2. Los campos marcados con `?` son opcionales. L
 | `LoginRequest` | `email`, `password` | `email` normalizado a minúsculas y sin espacios |
 | `UsuarioAdminCrear` | `email`, `password` | `password` mínimo 8 caracteres. El rol no se envía: siempre es administrador. |
 | `UsuarioCambiarPassword` | `password_actual`, `password_nueva` | `password_nueva` mínimo 8 caracteres |
-| `EspecialidadCrear` | `nombre` | Entre 2 y 100 caracteres. Solo letras, espacios, guiones y barras. Espacios colapsados y capitalización de título. Sin distinguir mayúsculas al comparar. |
+| `EspecialidadCrear` | `nombre` | Entre 2 y 100 caracteres. Solo letras, espacios, guiones y barras (con o sin espacios alrededor de `/`). Espacios colapsados y capitalización de título. Sin distinguir mayúsculas al comparar. |
 | `EspecialidadActualizar` | `nombre?` | Mismas reglas que `EspecialidadCrear` |
 | `ProfesionalCrear` | `email`, `password`, `nombre`, `apellido`, `matricula`, `especialidad_id`, `duracion_turno_minutos` (default 30) | `nombre` solo letras, espacios, guiones o apóstrofes, hasta 100 caracteres, sin títulos. `apellido` igual, pero admite `Dr.`, `Dra.` o `Lic.` al inicio, con punto y espacio. `matricula` de 1 a 50. Duración entre 1 y 240. |
 | `ProfesionalActualizar` | `nombre?`, `apellido?`, `especialidad_id?`, `duracion_turno_minutos?` | Mismas reglas de texto que `ProfesionalCrear`. No incluye `activo`: se cambia con activar y desactivar. |
@@ -251,7 +251,7 @@ Todos los schemas son Pydantic v2. Los campos marcados con `?` son opcionales. L
 | `PacienteActualizar` | `nombre?`, `apellido?`, `telefono?` | Mismas reglas de texto que `PacienteCrear`. No incluye `documento`: no es editable. |
 | `HorarioAtencionCrear` | `dia_semana`, `hora_desde`, `hora_hasta` | `dia_semana` entre 0 (lunes) y 6 (domingo). `hora_desde` debe ser anterior a `hora_hasta`. |
 
-> **Reglas de texto:** nombres y apellidos aceptan letras (incluidas tildes y ñ), espacios, guiones y apóstrofes. Los títulos `Dr.`, `Dra.` y `Lic.` solo se aceptan al inicio del apellido de un profesional. No se admiten dígitos. Los espacios se colapsan y el texto se capitaliza con `.title()`, así que "de la cruz" queda "De La Cruz". Nombres de especialidad: letras, espacios, guiones y barras.
+> **Reglas de texto:** nombres y apellidos aceptan letras (incluidas tildes y ñ), espacios, guiones y apóstrofes. Los títulos `Dr.`, `Dra.` y `Lic.` solo se aceptan al inicio del apellido de un profesional. No se admiten dígitos. Los espacios se colapsan y el texto se capitaliza con `.title()`, así que "de la cruz" queda "De La Cruz". Nombres de especialidad: letras, espacios, guiones y barras (acepta tanto `"Cirugía General/Trauma"` como `"Cirugía General / Trauma"`).
 
 ### 8.2 Salida
 
@@ -328,6 +328,7 @@ Estas limitaciones son conocidas y aceptadas para el MVP.
 * La contraseña no valida el máximo de 72 bytes de bcrypt en el schema. Contraseñas más largas pueden truncarse sin aviso.
 * Un usuario tiene un solo rol. Una persona con dos roles necesita dos cuentas con emails distintos. Ejemplo: un profesional no puede ser paciente de otro profesional con una sola cuenta.
 * Sin logout. El token es válido hasta que vence (30 minutos). Una desactivación de cuenta sí bloquea el acceso en la siguiente petición, porque `get_current_user` revisa `usuario.activo`.
+* No se contemplan feriados, días no laborables ni vacaciones o ausencias puntuales de profesionales; a futuro puede resolverse con una entidad de bloqueo de días o períodos (por ejemplo, `BloqueoPeriodo` o `PeriodoBloqueado`).
 * El rate limit vive en memoria: se reinicia con el contenedor, no se comparte entre réplicas y comparte cupo entre clientes de la misma IP.
 * Los tests de servicios y de routers usan repositorios en memoria y `FakeSession`. No prueban el índice único parcial de turnos, el `IntegrityError` real de PostgreSQL ni la comparación `lower()` en la base.
 * No hay test del 401 sin token en los routers, porque la fixture de autenticación siempre sobrescribe `get_current_user`.
@@ -346,6 +347,8 @@ Estas limitaciones son conocidas y aceptadas para el MVP.
 Comandos para correr la suite sin base de datos:
 
 ```bash
+pytest tests/schemas -v
 pytest tests/services -v
 pytest tests/routers -v
 ruff check .
+```
