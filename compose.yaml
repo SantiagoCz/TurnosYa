@@ -5,17 +5,19 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./app:/app
+      - ./app:/app/app
     env_file:
       - .env
     depends_on:
       db:
         condition: service_healthy
+      migrate: 
+        condition: service_completed_successfully
     develop:
       watch:
         - action: sync+restart
           path: ./app
-          target: /app
+          target: /app/app
         - action: rebuild
           path: requirements.txt
 
@@ -54,7 +56,16 @@ services:
     command: ruff check . --fix
     profiles:
       - dev
-
+  
+  migrate:
+    build: .
+    command: alembic upgrade head
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"   
 
 volumes:
   pgdata:
