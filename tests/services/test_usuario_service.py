@@ -22,8 +22,8 @@ def repositorio():
 
 
 @pytest.fixture
-def servicio(repositorio):
-    return ServicioUsuarios(repositorio)
+def servicio(db, repositorio):
+    return ServicioUsuarios(db, repositorio)
 
 
 @pytest.fixture
@@ -70,6 +70,19 @@ class TestCrear:
         servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
         with pytest.raises(UserAlreadyExistsError):
             servicio.crear_administrador(administrador, "nuevo@x.com", CLAVE)
+
+
+class TestCrearUsuarioConRol:
+    def test_crea_con_rol_y_hash(self, servicio):
+        cuenta = servicio.crear_usuario_con_rol("pro@x.com", CLAVE, RolUsuario.PROFESIONAL)
+        assert cuenta.id is not None
+        assert cuenta.rol == "profesional"
+        assert verify_password(CLAVE, cuenta.password_hash)
+
+    def test_email_repetido(self, servicio):
+        servicio.crear_usuario_con_rol("pro@x.com", CLAVE, RolUsuario.PROFESIONAL)
+        with pytest.raises(UserAlreadyExistsError):
+            servicio.crear_usuario_con_rol("pro@x.com", CLAVE, RolUsuario.PACIENTE)
 
 
 class TestListar:
