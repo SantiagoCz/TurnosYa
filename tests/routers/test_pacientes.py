@@ -1,3 +1,4 @@
+from app.core.rate_limit import limiter
 from app.main import app
 from app.routers import pacientes as router
 from app.services.paciente_service import ServicioPacientes
@@ -14,6 +15,16 @@ def _servicio(db, repo_usuarios, repo_pacientes):
     return lambda: ServicioPacientes(
         db, repo_pacientes, ServicioUsuarios(db, repo_usuarios)
     )
+
+
+def _datos_registro(i):
+    return {
+        "email": f"pac{i}@x.com",
+        "password": CLAVE,
+        "nombre": "Juan",
+        "apellido": "Gómez",
+        "documento": f"3012{i:04d}",
+    }
 
 
 def test_registro_es_publico_y_no_devuelve_password(cliente, repo_usuarios, db):
@@ -52,6 +63,23 @@ def test_documento_invalido_devuelve_422(cliente, repo_usuarios, db):
     )
 
     assert respuesta.status_code == 422
+
+
+def test_registro_devuelve_429_al_sexto_intento(cliente, repo_usuarios, db):
+    repo_pacientes = RepositorioMemoriaPacientes()
+    app.dependency_overrides[router.get_servicio] = _servicio(db, repo_usuarios, repo_pacientes)
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        for i in range(5):
+            assert cliente.post("/pacientes", json=_datos_registro(i)).status_code == 201
+
+        respuesta = cliente.post("/pacientes", json=_datos_registro(5))
+
+        assert respuesta.status_code == 429
+    finally:
+        limiter.enabled = False
+        limiter.reset()
 
 
 def test_paciente_no_puede_listar(cliente, paciente_autenticado, repo_usuarios, db):

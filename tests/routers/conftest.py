@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.rate_limit import limiter
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.main import app
@@ -12,12 +13,24 @@ from tests.services.repositorio_memoria_usuarios import RepositorioMemoriaUsuari
 def cliente():
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _limpiar_entorno():
+    limiter.reset()
+    yield
+    limiter.reset()
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
 def db():
     return FakeSession()
+
+
+@pytest.fixture(autouse=True)
+def _db_falsa_para_servicios(db):
+    app.dependency_overrides[get_db] = lambda: db
 
 
 @pytest.fixture
@@ -44,10 +57,3 @@ def profesional_autenticado(repo_usuarios):
     cuenta = repo_usuarios.guardar(usuario("prof@x.com", "profesional"))
     app.dependency_overrides[get_current_user] = lambda: cuenta
     return cuenta
-
-
-@pytest.fixture(autouse=True)
-def _db_falsa_para_servicios(db):
-    app.dependency_overrides[get_db] = lambda: db
-    yield
-    app.dependency_overrides.clear()
